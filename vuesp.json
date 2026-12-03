@@ -32,5 +32,10 @@
     "docs": "https://github.com/bondrogeen/vuesp.kc868-a2/blob/master/DOCS.md"
   },
   "license": "MIT",
-  "ownerVerify": "vuesp-verify-4a659431db455aab31ccced8d85fec05"
+  "ownerVerify": "vuesp-verify-4a659431db455aab31ccced8d85fec05",
+  "template": {
+    "source": "github:bondrogeen/vuesp",
+    "ref": "master",
+    "commit": "7135d48965266cf7dcb552d6ad5608639951e34e"
+  }
 }

@@ -6,6 +6,10 @@
     "vue/package.json",
     "vue/vite.config.ts"
   ],
+  "exclude": [
+    "vue/package.json",
+    "vue/src/generated"
+  ],
   "ref": "master",
-  "commit": "4b8a7c6b350d6b201f036eebd9d9692aea01545a"
+  "commit": "7135d48965266cf7dcb552d6ad5608639951e34e"
 }
