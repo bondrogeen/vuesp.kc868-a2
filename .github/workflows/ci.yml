@@ -34,7 +34,10 @@ jobs:
           cache-dependency-path: "./vue/package-lock.json"
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
+
+      - name: Data schema check
+        run: npm run data-schema:check
 
       - name: Type check
         run: npm run typecheck
@@ -129,8 +132,8 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
-  scriptrunner:
-    name: ScriptRunner - Unit Tests
+  bytecode:
+    name: Bytecode ScriptRunner - Unit Tests
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -145,16 +148,75 @@ jobs:
 
       - name: Build tests (${{ matrix.compiler }})
         working-directory: src/tests
-        run: ${{ matrix.compiler }} -std=c++11 -DVUESP_LOG_LEVEL=3 -I../src -o test_runner test_runner.cpp arduino_stub.cpp ../runner/ScriptRunner.cpp
+        run: >-
+          ${{ matrix.compiler }} -std=c++11 -DVUESP_LOG_LEVEL=3 -I../src -I.
+          -o test_bytecode test_bytecode.cpp arduino_stub.cpp
+          ../runner/bytecode/BytecodeFormat.cpp
+          ../runner/bytecode/BytecodeInstruction.cpp
+          ../runner/bytecode/BytecodeVerifier.cpp
+          ../runner/bytecode/BytecodeVM.cpp
 
       - name: Run tests (${{ matrix.compiler }})
         working-directory: src/tests
-        run: ./test_runner
+        run: ./test_bytecode
+
+      - name: Build pack tests (${{ matrix.compiler }})
+        working-directory: src/tests
+        run: >-
+          ${{ matrix.compiler }} -std=c++11 -DVUESP_LOG_LEVEL=3 -I../src -I.
+          -o test_bytecode_pack test_bytecode_pack.cpp
+          ../runner/bytecode/BytecodeFormat.cpp
+          ../runner/bytecode/BytecodePack.cpp
+
+      - name: Run pack tests (${{ matrix.compiler }})
+        working-directory: src/tests
+        run: ./test_bytecode_pack
+
+      - name: Build data registry tests (${{ matrix.compiler }})
+        working-directory: src/tests
+        run: >-
+          ${{ matrix.compiler }} -std=c++11 -DVUESP_LOG_LEVEL=3 -I../src -I.
+          -o test_data test_data.cpp ../data/DataRegistry.cpp
+
+      - name: Run data registry tests (${{ matrix.compiler }})
+        working-directory: src/tests
+        run: ./test_data
+
+  script-compiler:
+    name: Script Compiler - TS Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: vue/package-lock.json
+
+      - name: Install dependencies
+        working-directory: vue
+        run: npm ci --no-audit --no-fund
+
+      - name: Run compiler tests
+        working-directory: vue
+        run: npm run test:script
+
+      - name: Check default scripts
+        run: npm --prefix vue run default-scripts:check
+
+      - name: Check bytecode fixtures are up to date
+        run: |
+          node scripts/generators/bytecode-vectors.mjs
+          git diff --exit-code src/tests/fixtures/bytecode_vectors.h
 
   release:
     name: Release firmware
     runs-on: ubuntu-latest
-    needs: [backend, scriptrunner]
+    needs: [backend, bytecode, script-compiler]
     permissions:
       contents: write
     if: |
@@ -179,35 +241,18 @@ jobs:
           name: firmware-esp32
           path: release
 
-      - name: Download esp32-c3 firmware
-        uses: actions/download-artifact@v4
-        with:
-          name: firmware-esp32-c3-devkitm-1
-          path: release
-
-      - name: Download esp8266 firmware
-        uses: actions/download-artifact@v4
-        with:
-          name: firmware-esp8266
-          path: release
-
-      - name: Download pico32 firmware
-        uses: actions/download-artifact@v4
-        with:
-          name: firmware-pico32
-          path: release
 
       - name: Create firmware.json
         run: |
           VERSION="${{ steps.vars.outputs.version }}"
           TAG="${{ steps.vars.outputs.tag }}"
           REPO="https://github.com/${GITHUB_REPOSITORY}"
-          
+
           echo "{" > release.json
           echo "  \"version\": \"$VERSION\"," >> release.json
           echo "  \"tag\": \"$TAG\"," >> release.json
           echo "  \"files\": {" >> release.json
-          
+
           first=true
           for f in release/*.bin; do
             name=$(basename "$f" .bin)
@@ -218,11 +263,11 @@ jobs:
             fi
             printf "    \"$name\": \"$REPO/releases/download/$TAG/$(basename $f)\"" >> release.json
           done
-          
+
           echo "" >> release.json
           echo "  }" >> release.json
           echo "}" >> release.json
-          
+
           cat release.json
 
       - name: Upload to Release

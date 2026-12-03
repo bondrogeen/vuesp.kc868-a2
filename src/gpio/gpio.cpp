@@ -1,6 +1,11 @@
 #include "./gpio.h"
 
 #include "../config/ConfigStore.h"
+#include "../const/features.h"
+#include "../generated/gpioConfig.h"
+#if VUESP_SCRIPT
+#include "../runner/bytecode/BytecodeService.h"
+#endif
 
 #if defined(ESP8266)
 Port ports[6] = {
@@ -20,19 +25,29 @@ Port ports[5] = {
     {KEY_PORT, 4, 0, PORT_PWM, GPIO_INTERRUPT_OFF, PORT_ALL_NOT_DAC, GPIO_DISABLED_ON},
 };
 #elif defined(ESP32)
-// KC868-A2: two independent 1-Wire sensor terminals. Relays and opto inputs
-// are handled directly in device.cpp and are not exposed as GPIO ports.
+// KC868-A2: two independent 1-Wire terminals and the BOOT button. Relays
+// (GPIO2/15) and opto inputs (GPIO36/39) are handled in device.cpp.
 Port ports[3] = {
-    {KEY_PORT, GPIO_TEPP1, 0, PORT_ONEWIRE, GPIO_INTERRUPT_OFF, PORT_ALL_NOT_DAC_AND_ADC, GPIO_DISABLED_OFF},
-    {KEY_PORT, GPIO_TEPP2, 0, PORT_ONEWIRE, GPIO_INTERRUPT_OFF, PORT_ALL_NOT_DAC_AND_ADC, GPIO_DISABLED_OFF},
-    {KEY_PORT, GPIO_BUTTON, 0, PORT_INPUT_PULLUP, GPIO_INTERRUPT_CHANGE, PORT_ALL_NOT_DAC_AND_ADC, GPIO_DISABLED_ON, GPIO_EVENT_ON},
+    {KEY_PORT, 33, 0, PORT_ONEWIRE, GPIO_INTERRUPT_OFF, PORT_ALL_NOT_DAC, GPIO_DISABLED_OFF},
+    {KEY_PORT, 14, 0, PORT_ONEWIRE, GPIO_INTERRUPT_OFF, PORT_ALL_NOT_DAC, GPIO_DISABLED_OFF},
+    {KEY_PORT, 0, 0, PORT_INPUT_PULLUP, GPIO_INTERRUPT_CHANGE, PORT_ALL_NOT_DAC, GPIO_DISABLED_ON, GPIO_EVENT_ON},
 };
 #endif
 
-OneWire* ds[2] = {nullptr, nullptr};
-uint8_t dsCount = 0;
+struct OneWireBus {
+  OneWire* wire;
+  uint8_t gpio;
+};
+
+OneWireBus oneWireBuses[MAX_ONEWIRE_BUSES];
+uint8_t oneWireCount = 0;
+uint16_t dallasCount = 0;
 Fade fade;
-Dallas ht1 = {KEY_DALLAS};
+
+// Future OneWire expansion: keep temperature in ds(), but add a driver
+// registry by family code for other devices (DS2438 humidity, DS2408/DS2413
+// PIO, DS2450 ADC). Planned API: ow(id, field) / owSet(id, field, value).
+// See DOCS.md and the OneWire discussion in the workspace.
 
 int ports_len = sizeof(ports) / sizeof(ports[0]);
 
@@ -60,7 +75,6 @@ uint32_t debounce = 0;
 uint32_t lastLoopInterrupt = 0;
 uint32_t lastTimeGPIO = 0;
 uint32_t lastTimeADC = 0;
-uint32_t isOneWire = 0;
 uint32_t isADC = 0;
 
 void ICACHE_RAM_ATTR btnIsr() {
@@ -81,14 +95,24 @@ uint8_t pinModeOf(uint8_t mode) {
 }
 
 void initGPIO() {
+  for (uint8_t i = 0; i < oneWireCount; i++) {
+    delete oneWireBuses[i].wire;
+    oneWireBuses[i].wire = nullptr;
+  }
+  oneWireCount = 0;
+  dallasCount = 0;
+
   for (uint8_t i = 0; i < ports_len; i++) {
     if (ports[i].mode == PORT_ONEWIRE) {
-      if (dsCount < 2) {
-        if (ds[dsCount]) delete ds[dsCount];
-        ds[dsCount] = new OneWire(ports[i].gpio);
-        dsCount++;
-        isOneWire = 1;
+      if (oneWireCount >= MAX_ONEWIRE_BUSES) {
+#if VUESP_LOG_LEVEL >= 1
+        Serial.printf("[onewire] too many buses, skip gpio %u\n", (unsigned)ports[i].gpio);
+#endif
+        continue;
       }
+      oneWireBuses[oneWireCount].wire = new OneWire(ports[i].gpio);
+      oneWireBuses[oneWireCount].gpio = ports[i].gpio;
+      oneWireCount++;
       continue;
     }
     if (ports[i].mode == PORT_PWM) {
@@ -206,7 +230,9 @@ void loopInterrupt(uint32_t now) {
       if (ports[i].isPressed && ports[i].count == 1) {
         if (ports[i].isButton) {
           deviceGPIO(&ports[i], EVENT_REPEAT);
-          scriptRunner.emitEvent("btn_r", 2, ports[i].gpio, ports[i].value);
+#if VUESP_SCRIPT
+          bytecodeService.vm().emitEvent("btn_r", 2, (int)ports[i].gpio, (int)ports[i].value);
+#endif
         }
       } else {
         ports[i].count = 0;
@@ -216,7 +242,9 @@ void loopInterrupt(uint32_t now) {
       if (!ports[i].isPressed && ports[i].count == 1) {
         if (ports[i].isButton) {
           deviceGPIO(&ports[i], EVENT_LONG_PRESS);
-          scriptRunner.emitEvent("btn_l", 2, ports[i].gpio, ports[i].value);
+#if VUESP_SCRIPT
+          bytecodeService.vm().emitEvent("btn_l", 2, (int)ports[i].gpio, (int)ports[i].value);
+#endif
         }
         ports[i].count = 0;
       }
@@ -225,7 +253,10 @@ void loopInterrupt(uint32_t now) {
       if (!ports[i].isPressed && ports[i].count) {
         if (ports[i].isButton) {
           deviceGPIO(&ports[i], EVENT_CLICK);
-          scriptRunner.emitEvent("btn_c", 3, ports[i].gpio, ports[i].value, ports[i].count);
+#if VUESP_SCRIPT
+          bytecodeService.vm().emitEvent("btn_c", 3, (int)ports[i].gpio, (int)ports[i].value,
+                                         (int)ports[i].count);
+#endif
         }
         ports[i].count = 0;
       }
@@ -246,38 +277,130 @@ void checkInterrupt(uint32_t now) {
         ports[i].pressStart = now;
       }
       ports[i].value = port.value;
-      scriptRunner.emitEvent("btn", 2, ports[i].gpio, ports[i].value);
+#if VUESP_SCRIPT
+      bytecodeService.vm().emitEvent("btn", 2, (int)ports[i].gpio, (int)ports[i].value);
+#endif
       deviceGPIO(&ports[i], EVENT_NONE);
     }
     wsSendAll((uint8_t*)&ports[i], sizeof(ports[i]));
   }
 }
 
-float getTemperature(OneWire* bus, uint8_t* address1) {
-  if (!bus) return -127.0f;
-  uint16_t temp;
-  bus->reset();
-  bus->select(address1);
-  bus->write(0xBE);
-  temp = (bus->read() | bus->read() << 8);
+static float readTemperature(OneWire* wire, const uint8_t address[8]) {
+  if (!wire || !wire->reset()) return -127.0f;
 
-  bus->reset();
-  bus->select(address1);
-  bus->write(0x44, 1);
-  return (float)temp / 16.0;
+  wire->select(address);
+  wire->write(0xBE);
+  uint8_t data[9];
+  for (uint8_t i = 0; i < sizeof(data); i++) {
+    data[i] = (uint8_t)wire->read();
+  }
+  if (OneWire::crc8(data, 8) != data[8]) return -127.0f;
+
+  const int16_t raw = (int16_t)((uint16_t)data[0] | ((uint16_t)data[1] << 8));
+
+  wire->reset();
+  wire->select(address);
+  wire->write(0x44, 1);
+
+  // DS18S20 reports 0.5 C steps; DS18B20/DS1822/DS1825 use 1/16 C.
+  if (address[0] == 0x10) return (float)raw * 0.5f;
+  return (float)raw / 16.0f;
 }
 
 void findDallas() {
-  if (!isOneWire) return;
-  for (uint8_t bus = 0; bus < dsCount; bus++) {
-    if (!ds[bus]) continue;
-    ds[bus]->reset_search();
-    while (ds[bus]->search(ht1.address) == 1) {
-      ht1.temp = getTemperature(ds[bus], ht1.address);
-      wsSendAll((uint8_t*)&ht1, sizeof(ht1));
+  if (oneWireCount == 0) {
+    dallasCount = 0;
+    return;
+  }
+
+  uint16_t index = 0;
+  Dallas packet = {KEY_DALLAS};
+  for (uint8_t bus = 0; bus < oneWireCount; bus++) {
+    OneWire* wire = oneWireBuses[bus].wire;
+    if (!wire) continue;
+    while (wire->search(packet.address) == 1) {
+      packet.index = index > 255 ? 255 : (uint8_t)index;
+      packet.gpio = oneWireBuses[bus].gpio;
+      packet.temp = readTemperature(wire, packet.address);
+      wsSendAll((uint8_t*)&packet, sizeof(packet));
+      index++;
     }
   }
+  dallasCount = index;
 }
+
+static int8_t hexNibble(uint8_t value) {
+  if (value >= '0' && value <= '9') return (int8_t)(value - '0');
+  if (value >= 'a' && value <= 'f') return (int8_t)(value - 'a' + 10);
+  if (value >= 'A' && value <= 'F') return (int8_t)(value - 'A' + 10);
+  return -1;
+}
+
+static bool parseDallasAddress(const uint8_t* text, uint8_t len, uint8_t out[8]) {
+  if (!text || len != 16) return false;
+  for (uint8_t i = 0; i < 8; i++) {
+    const int8_t hi = hexNibble(text[i * 2]);
+    const int8_t lo = hexNibble(text[i * 2 + 1]);
+    if (hi < 0 || lo < 0) return false;
+    out[i] = (uint8_t)((hi << 4) | lo);
+  }
+  return true;
+}
+
+static float readDallasByAddress(const uint8_t address[8]) {
+  for (uint8_t bus = 0; bus < oneWireCount; bus++) {
+    const float value = readTemperature(oneWireBuses[bus].wire, address);
+    if (value != -127.0f) return value;
+  }
+  return -127.0f;
+}
+
+static float readDallasByIndex(uint16_t target) {
+  uint16_t index = 0;
+  for (uint8_t bus = 0; bus < oneWireCount; bus++) {
+    OneWire* wire = oneWireBuses[bus].wire;
+    if (!wire) continue;
+    uint8_t address[8];
+    while (wire->search(address) == 1) {
+      if (index == target) {
+        const float value = readTemperature(wire, address);
+        wire->reset_search();
+        return value;
+      }
+      index++;
+    }
+  }
+  return -127.0f;
+}
+
+#if VUESP_SCRIPT
+bool dsHandler(uint8_t paramCount, const Value* params, Value& result, void*) {
+  float value = -127.0f;
+  if (paramCount >= 1) {
+    if (params[0].type == VAL_STRING) {
+      uint8_t address[8];
+      if (parseDallasAddress((const uint8_t*)params[0].stringVal.data,
+                             params[0].stringVal.len, address)) {
+        value = readDallasByAddress(address);
+      }
+    } else if (params[0].type == VAL_UINT) {
+      value = readDallasByIndex((uint16_t)params[0].uintVal);
+    } else if (params[0].type == VAL_INT && params[0].intVal >= 0) {
+      value = readDallasByIndex((uint16_t)params[0].intVal);
+    }
+  }
+  result.type = VAL_FLOAT;
+  result.floatVal = value;
+  return true;
+}
+
+bool dsCountHandler(uint8_t, const Value*, Value& result, void*) {
+  result.type = VAL_UINT;
+  result.uintVal = dallasCount;
+  return true;
+}
+#endif
 
 void stateChangeProvider(uint8_t gpio, uint16_t value) {
   updatePort(gpio, value);
@@ -294,6 +417,7 @@ bool portProvider(uint8_t gpio, uint8_t action, uint16_t& value) {
   return false;
 }
 
+#if VUESP_SCRIPT
 bool fadeHandler(uint8_t paramCount, const Value* params, Value& result, void* userData) {
   if (paramCount < 3) return false;
   const uint32_t port = params[0].uintVal;
@@ -303,18 +427,39 @@ bool fadeHandler(uint8_t paramCount, const Value* params, Value& result, void* u
   result.intVal = fade.start(port, value, time);
   return true;
 }
+#endif
 
 void setupGPIO() {
-  scriptRunner.setStateChangeProvider(stateChangeProvider);
-  scriptRunner.setPortProvider(portProvider);
-  scriptRunner.registerFunction("fade", fadeHandler);
+#if VUESP_SCRIPT
+  bytecodeService.vm().setStateChangeProvider(stateChangeProvider);
+  bytecodeService.vm().setPortProvider(portProvider);
+  bytecodeService.vm().registerFunction(1, fadeHandler);
+  bytecodeService.vm().registerFunction(14, dsHandler);
+  bytecodeService.vm().registerFunction(15, dsCountHandler);
+#endif
 
   fade.init(5, 3);
   fade.setDataProvider(portProvider);
   fade.setStateChangeProvider(stateChangeProvider);
 }
 
+static void applyPinOverrides() {
+  for (uint8_t i = 0; i < kPinOverrideCount; i++) {
+    const PinOverride& override = kPinOverrides[i];
+    for (int j = 0; j < ports_len; j++) {
+      if (ports[j].gpio != override.gpio) continue;
+      ports[j].mode = override.mode;
+      ports[j].interrupt = override.interrupt;
+      ports[j].disabled = override.disabled;
+      ports[j].isButton = override.isButton;
+      if (override.hasValue) ports[j].value = override.value;
+      break;
+    }
+  }
+}
+
 void setupFirstGPIO() {
+  applyPinOverrides();
   const TConfigStatus status =
       configStore.read("ports", &portsBlob, sizeof(portsBlob), CONFIG_PORTS_VERSION);
   if (status == TConfigStatus::Ok && portsBlob.count <= PORTS_MAX) {
@@ -357,7 +502,7 @@ void loopGPIO(uint32_t now) {
 
   if (now - lastTimeGPIO > 10000) {
     lastTimeGPIO = now;
-    if (isOneWire) {
+    if (oneWireCount) {
       findDallas();
     }
   }
