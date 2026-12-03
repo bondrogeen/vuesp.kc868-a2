@@ -6,6 +6,7 @@
   "summary": "KinCony KC868-A2 V2.3: 2 реле, 2 опто-входа, 2×1-Wire, Ethernet LAN8720, RS485 Modbus RTU slave/master и локальный web UI Vuesp.",
   "description": "## KinCony KC868-A2 V2.3\n\nКонтроллер на ESP32-WROOM-32E: два реле 10 A (GPIO2/15, активный высокий), два оптоизолированных входа (GPIO36/39, активный низкий), два терминала 1-Wire (GPIO33/14), Ethernet LAN8720A 100 Мбит, RS485 MAX13487EESA с автонаправлением, I2C (SDA 4, SCL 16) и сокет SIM800L/SIM7600 (GSM-драйвер не реализован). Питание 9–22 В DC, USB Type-C с CH340C.\n\nПрошивка Vuesp 6.0.0: локальный web UI, dashboard с входами, реле, Ethernet и Modbus, настройка GPIO и Ethernet (DHCP или статический IP), ScriptRunner на байткоде, OTA и LittleFS. Облако не требуется.\n\nModbus RTU slave/master: coils 0–1 (реле, активный высокий), discretes 0–1 (входы, активный низкий), системные регистры, сырые маски и банк 100–227. Master-профиль хранит точки с `local`, поддерживает запись и качество.\n\nScriptRunner: `input()`, `output()`, `ds()`, `dsCount()`, `mbRead()`, `mbWrite()`, `mbWritable()`, `mbQuality()`; события `btn*`, `port_c/l/r`, `time`, `udp`, `modbus_read/write/error`.\n\nПолезные ссылки: [KinCony KC868-A2](https://www.kincony.com/esp32-4g-relay.html), [схема](https://www.kincony.com/download/KC868-A2-schematic.pdf), [KCS v2 firmware guide](https://www.kincony.com/esp32-kcsv2-firmware.html), [ESPHome device](https://devices.esphome.io/devices/kincony-kc868-a2/).",
   "descriptionEn": "## KinCony KC868-A2 V2.3\n\nAn ESP32-WROOM-32E controller with two 10 A relays (GPIO2/15, active high), two opto-isolated inputs (GPIO36/39, active low), two 1-Wire terminals (GPIO33/14), 100 Mbit LAN8720A Ethernet, an auto-direction MAX13487EESA RS485 transceiver, I2C (SDA 4, SCL 16) and SIM800L/SIM7600 sockets (the GSM driver is not implemented). Powered from 9–22 V DC, USB Type-C with CH340C.\n\nVuesp 6.0.0 provides a local web UI, a dashboard with inputs, relays, Ethernet and Modbus, GPIO and Ethernet setup (DHCP or static IP), a bytecode ScriptRunner, OTA and LittleFS. No cloud is required.\n\nModbus RTU slave/master: coils 0–1 (relays, active high), discretes 0–1 (inputs, active low), system registers, raw masks and a 100–227 register bank. The master profile stores points with `local`, supports writes and exposes quality.\n\nScriptRunner exposes `input()`, `output()`, `ds()`, `dsCount()`, `mbRead()`, `mbWrite()`, `mbWritable()` and `mbQuality()`; events: `btn*`, `port_c/l/r`, `time`, `udp`, `modbus_read/write/error`.\n\nLinks: [KinCony KC868-A2](https://www.kincony.com/esp32-4g-relay.html), [schematic](https://www.kincony.com/download/KC868-A2-schematic.pdf), [KCS v2 firmware guide](https://www.kincony.com/esp32-kcsv2-firmware.html), [ESPHome device](https://devices.esphome.io/devices/kincony-kc868-a2/).",
+  "cover": "github/images/kc868-a2/diagram.jpg",
   "screenshots": [
     "github/images/kc868-a2/board.jpg",
     "github/images/kc868-a2/diagram.jpg"
@@ -31,12 +32,5 @@
     "docs": "https://github.com/bondrogeen/vuesp.kc868-a2/blob/master/DOCS.md"
   },
   "license": "MIT",
-  "createdWith": "vuesp-create@1.1.1",
-  "createdAt": "2026-12-03T00:00:00.000Z",
-  "template": {
-    "source": "github:bondrogeen/vuesp",
-    "ref": "master",
-    "commit": "4b8a7c6b350d6b201f036eebd9d9692aea01545a"
-  },
-  "cover": "github/images/kc868-a2/diagram.jpg"
+  "ownerVerify": "vuesp-verify-4a659431db455aab31ccced8d85fec05"
 }
