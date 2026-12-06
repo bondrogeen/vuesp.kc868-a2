@@ -10,7 +10,7 @@ project:
   board: esp32
   buildProfile: standard
   # firmwareVersion/deviceName feed the generated [common] section and build flags.
-  firmwareVersion: "6.8.0"
+  firmwareVersion: "6.8.1"
   deviceName: "vuesp.kc868-a2"
 
 features:
@@ -24,7 +24,7 @@ features:
   ethernet: true
 
 hardware:
-  # Relays and opto inputs are handled in src/device/device.cpp:
+  # Board ports are declared in src/gpio/gpio.cpp:
   #   GPIO2/GPIO15 relays (active high), GPIO36/GPIO39 inputs (active low),
   #   GPIO33/GPIO14 1-Wire terminals, GPIO0 BOOT button,
   #   GPIO32/GPIO35 RS485 TX/RX, GPIO4/GPIO16 I2C.
@@ -118,35 +118,11 @@ script:
       name: time
       args: [hours, minutes]
       description: uptime clock
-    - id: 7
-      name: port_c
-      args: [gpio, value, count]
-      description: input click
-    - id: 8
-      name: port_l
-      args: [gpio, value]
-      description: input long press
-    - id: 9
-      name: port_r
-      args: [gpio, value]
-      description: input hold repeat
     - id: 10
       name: udp
       args: [peer, type, size]
       description: UDP packet
   functions:
-    - id: 6
-      name: input
-      minArgs: 1
-      maxArgs: 1
-      ret: uint
-      description: read opto input 1–2
-    - id: 7
-      name: output
-      minArgs: 1
-      maxArgs: 2
-      ret: uint
-      description: read/write relay 1–2
     - id: 1
       name: fade
       minArgs: 3

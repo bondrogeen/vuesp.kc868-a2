@@ -260,8 +260,6 @@ struct Discovery {
 struct Device {
   uint8_t key;
   uint8_t command;
-  uint8_t input;
-  uint8_t output;
   uint16_t analog;
   uint32_t now;
   uint32_t list;

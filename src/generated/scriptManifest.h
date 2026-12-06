@@ -50,9 +50,6 @@ static const vuesp::bytecode::EventSpec kScriptEvents[] = {
     {3, "btn_l", 2, "gpio,value", "button long press"},
     {4, "btn_r", 2, "gpio,value", "button hold repeat"},
     {6, "time", 2, "hours,minutes", "uptime clock"},
-    {7, "port_c", 3, "gpio,value,count", "input click"},
-    {8, "port_l", 2, "gpio,value", "input long press"},
-    {9, "port_r", 2, "gpio,value", "input hold repeat"},
     {10, "udp", 3, "peer,type,size", "UDP packet"},
     {20, "modbus_read", 3, "address,count,fc", "bank read / master poll update"},
     {21, "modbus_write", 3, "address,count,fc", "bank write / master write ack"},
@@ -60,8 +57,6 @@ static const vuesp::bytecode::EventSpec kScriptEvents[] = {
 };
 
 static const vuesp::bytecode::FunctionSpec kScriptFunctions[] = {
-    {6, "input", 1, 1, vuesp::bytecode::VALUE_UINT, "read opto input 1–2"},
-    {7, "output", 1, 2, vuesp::bytecode::VALUE_UINT, "read/write relay 1–2"},
     {1, "fade", 3, 3, vuesp::bytecode::VALUE_INT, "PWM fade"},
     {2, "udp", 2, 2, vuesp::bytecode::VALUE_INT, "send UDP data"},
     {8, "udpData", 1, 1, vuesp::bytecode::VALUE_ANY, "read UDP payload"},

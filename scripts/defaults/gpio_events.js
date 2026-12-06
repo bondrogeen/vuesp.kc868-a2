@@ -1,19 +1,31 @@
-// GPIO examples. Change 13 to the output GPIO of your board.
-// Events come from ports with "isButton" enabled in the GPIO page.
+// A2 has no I2C port expander: IN1/IN2 are regular GPIO inputs (36/39).
+// Raw GPIO: 0 = active. Button gestures require "Button" mode in GPIO.
 
-// Click: toggle GPIO13.
-on('btn_c', (gpio, value) => {
-  $p13 = $p13 ? 0 : 255;
-  log('btn_c', gpio, value, $p13);
+on('btn', (gpio, value) => {
+  log('state', gpio, value);
 });
 
-// Long press: toggle GPIO13.
-on('btn_l', (gpio, value) => {
-  $p13 = $p13 ? 0 : 255;
-  log('btn_l', gpio, value, $p13);
+on('btn_c', (gpio) => {
+  if (gpio == 36) {
+    $p2 = $p2 ? 0 : 1;
+    log('relay 1', gpio, $p2);
+  } else if (gpio == 39) {
+    $p15 = $p15 ? 0 : 1;
+    log('relay 2', gpio, $p15);
+  }
 });
 
-// Repeat while held: write the GPIO and value to the log.
-on('btn_r', (gpio, value) => {
-  log('btn_r', gpio, value);
+on('btn_l', () => {
+  if ($p2 && $p15) {
+    $p2 = 0;
+    $p15 = 0;
+  } else {
+    $p2 = 1;
+    $p15 = 1;
+  }
+  log('long', $p2, $p15);
+});
+
+on('btn_r', (gpio) => {
+  log('repeat', gpio);
 });

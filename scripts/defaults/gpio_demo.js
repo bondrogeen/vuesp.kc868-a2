@@ -1,16 +1,16 @@
-// Demo sequence: blink GPIO13 three times, then turn it on and off.
-// Change 13 to the output GPIO of your board.
+// Demo sequence: blink relay 1 three times, then leave it off.
+// A2 relays are active high: $p2 = 1 = on, $p2 = 0 = off.
 
 $u0 = 0;
 while ($u0 < 3) {
-  $p13 = 255;
+  $p2 = 1;
   wait(300ms);
-  $p13 = 0;
+  $p2 = 0;
   wait(300ms);
   $u0 = $u0 + 1;
 }
 
-$p13 = 255;
+$p15 = 1;
 wait(500ms);
-$p13 = 0;
+$p15 = 0;
 log('gpio_demo done');

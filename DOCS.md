@@ -1,6 +1,6 @@
 # KC868-A2 — 2 реле, 2 входа, Ethernet и Modbus
 
-**Коротко:** `vuesp.kc868-a2` — прошивка Vuesp **6.8.0** для платы **KinCony KC868-A2 V2.3** на ESP32-WROOM-32E. Два реле, два оптоизолированных входа, два терминала 1-Wire, Ethernet LAN8720A, RS485 Modbus RTU slave/master и локальный веб-интерфейс.
+**Коротко:** `vuesp.kc868-a2` — прошивка Vuesp **6.8.1** для платы **KinCony KC868-A2 V2.3** на ESP32-WROOM-32E. Два реле, два оптоизолированных входа, два терминала 1-Wire, Ethernet LAN8720A, RS485 Modbus RTU slave/master и локальный веб-интерфейс.
 
 ## Что это за устройство
 
@@ -53,7 +53,7 @@ KC868-A2 — компактный контроллер автоматизаци�
 | I2C SCL | **16** | разъём P8 |
 | BOOT | **0** | кнопка S2 |
 
-> **Важно.** Реле активны высоким уровнем: `output(n, 1)` включает реле. Входы активны низким: `input(n)` возвращает `0`, когда вход активен. GPIO36/39 — input-only с внешними подтяжками.
+> **Важно.** Реле активны высоким уровнем: `$p2 = 1` / `$p15 = 1` включают реле. Входы активны низким: `$p36` / `$p39` возвращают `0`, когда вход активен. GPIO36/39 — input-only с внешними подтяжками.
 
 ## Ethernet LAN8720A
 
@@ -72,8 +72,8 @@ KC868-A2 — компактный контроллер автоматизаци�
 
 - `vuesp.config.yaml` — плата, функции/события скриптов, сеть, Ethernet и меню;
 - `config/modbus/map.yaml` — роль, пины RS485, coils/discretes, системные регистры и банк;
-- `src/gpio/gpio.cpp` — порты 1-Wire (33/14) и кнопка BOOT (0); реле и входы обрабатываются в `src/device/device.cpp`;
-- `src/device/device.cpp` — реле, входы, события `port_c/l/r`, функции `input()`/`output()`;
+- `src/gpio/gpio.cpp` — реле (2/15), входы (36/39), порты 1-Wire (33/14) и кнопка BOOT (0);
+- `src/device/device.cpp` — только данные `device` и служебные функции; порты управляются через GPIO;
 - `src/device/modbusBoard.cpp` — связка Modbus с реле и входами;
 - `src/modbus/` — Modbus RTU slave, master-опрос, профиль `/tmp/modbus.bin`, банк регистров;
 - `vue/json/dashboard.json` — плитки входов, реле, Ethernet и Modbus.
@@ -91,9 +91,6 @@ KC868-A2 — компактный контроллер автоматизаци�
 
 | Функция | Аргументы | Назначение |
 | --- | --- | --- |
-| `input(n)` | `n = 1..2` | сырой уровень входа: `0` = активен |
-| `output(n)` | `n = 1..2` | состояние реле: `1` = включено |
-| `output(n, state)` | `n = 1..2`, `state = 0/1` | включить (`1`) или выключить (`0`) реле |
 | `ds(id)`, `dsCount()` | id / — | DS18B20 на TEPP1/TEPP2 |
 | `mbRead(addr, type, count?)` | адрес, `DEF_MB_*` | прочитать банк или системный регистр |
 | `mbWrite(addr, type, value, count?)` | адрес, тип, значение | записать банк; в master — очередь записи точки |
@@ -103,14 +100,14 @@ KC868-A2 — компактный контроллер автоматизаци�
 
 Типы банка — `DEF_MB_U16`, `S16`, `U32`, `S32`, `F32`, `BOOL`, `STR`, `RAW`.
 
-События: `btn`, `btn_c`, `btn_l`, `btn_r` (кнопка BOOT), `port_c`, `port_l`, `port_r` (входы IN1–IN2, индекс 0–1), `time`, `udp`, `modbus_read`, `modbus_write`, `modbus_error`.
+События: `btn`, `btn_c`, `btn_l`, `btn_r` (GPIO-кнопки IN1/IN2 и BOOT; `btn` отдаёт номер GPIO и сырое значение, `0 = активен`), `time`, `udp`, `modbus_read`, `modbus_write`, `modbus_error`.
 
 Пример: реле 1 повторяет вход 1.
 
 ```js
-on('port_c', (index, value, count) => {
-  if (index == 0) {
-    output(1, input(1) ? 1 : 0);
+on('btn', (gpio, value) => {
+  if (gpio == 36) {
+    $p2 = value ? 0 : 1;
   }
 });
 ```

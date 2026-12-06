@@ -171,8 +171,6 @@ export const STRUCTS = {
   Device: [
     { name: 'key', type: 'uint8_t' },
     { name: 'command', type: 'uint8_t' },
-    { name: 'input', type: 'uint8_t' },
-    { name: 'output', type: 'uint8_t' },
     { name: 'analog', type: 'uint16_t' },
     { name: 'now', type: 'uint32_t' },
     { name: 'list', type: 'uint32_t' },
@@ -455,8 +453,6 @@ export interface IDiscovery {
 export interface IDevice {
   key?: number;
   command: TCommand;
-  input: number;
-  output: number;
   analog: number;
   now: number;
   list: number;

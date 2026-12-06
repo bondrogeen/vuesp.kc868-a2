@@ -1,6 +1,6 @@
 # vuesp.kc868-a2
 
-Прошивка Vuesp **6.8.0** для платы **KinCony KC868-A2 V2.3**: 2 реле, 2 опто-входа, 2 терминала 1-Wire, Ethernet LAN8720, RS485 Modbus RTU slave/master и локальный веб-интерфейс.
+Прошивка Vuesp **6.8.1** для платы **KinCony KC868-A2 V2.3**: 2 реле, 2 опто-входа, 2 терминала 1-Wire, Ethernet LAN8720, RS485 Modbus RTU slave/master и локальный веб-интерфейс.
 
 ## Возможности
 
@@ -11,7 +11,7 @@
 - RS485 MAX13487EESA с автонаправлением (TX 32, RX 35), Modbus RTU;
 - сокет GSM (пины описаны, драйвер не реализован), I2C-разъём (SDA 4, SCL 16);
 - dashboard: 2 входа, 2 реле, Ethernet и Modbus;
-- ScriptRunner: `input()`, `output()`, `ds()`, `mbRead()`, `mbWrite()`, `mbWritable()`, `mbQuality()`.
+- ScriptRunner: GPIO-порты `$p2`/`$p15` (реле) и `$p36`/`$p39` (входы), `ds()`, `mbRead()`, `mbWrite()`, `mbWritable()`, `mbQuality()`.
 
 ## Документация
 

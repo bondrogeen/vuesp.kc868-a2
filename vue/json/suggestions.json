@@ -1,32 +1,23 @@
 [
   {
-    "label": "input",
-    "type": "func",
-    "insert": "input(${0})",
-    "detail": "input(pin:number) => value:number",
-    "description": "Read a raw opto input state (pin 1–2). 0 means active because the input is active-low."
-  },
-  {
-    "label": "output",
-    "type": "func",
-    "insert": "output(${0}, ${1})",
-    "detail": "output(pin:number, value?:number) => value:number",
-    "description": "Read or write a relay (pin 1–2). 1 turns the relay on, 0 turns it off."
-  },
-  {
-    "label": "port_c",
+    "label": "btn",
     "type": "event",
-    "detail": "click on IN1–IN2<br>$e0=input index:number (0–1)<br>$e1=raw value:number<br>$e2=count:number"
+    "detail": "GPIO input change<br>$e0=gpio:number<br>$e1=raw value:number (0 = active)"
   },
   {
-    "label": "port_l",
+    "label": "btn_c",
     "type": "event",
-    "detail": "long press on IN1–IN2<br>$e0=input index:number (0–1)<br>$e1=raw value:number"
+    "detail": "GPIO button click<br>$e0=gpio:number<br>$e1=raw value:number<br>$e2=count:number"
   },
   {
-    "label": "port_r",
+    "label": "btn_l",
     "type": "event",
-    "detail": "repeat while held on IN1–IN2<br>$e0=input index:number (0–1)<br>$e1=raw value:number"
+    "detail": "GPIO button long press<br>$e0=gpio:number<br>$e1=raw value:number"
+  },
+  {
+    "label": "btn_r",
+    "type": "event",
+    "detail": "GPIO button repeat while held<br>$e0=gpio:number<br>$e1=raw value:number"
   },
   {
     "label": "ds",

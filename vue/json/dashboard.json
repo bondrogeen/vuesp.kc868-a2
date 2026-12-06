@@ -1,6 +1,6 @@
 [
   {
-    "id": "device.input.1",
+    "id": "ports.36",
     "name": "input.1",
     "type": "button",
     "icon": "light",
@@ -8,13 +8,14 @@
       "disabled": 1
     },
     "args": [
-      "device.input"
+      "ports.36.value",
+      "ports.36"
     ],
-    "get": "(a & 1 ? 0 : 1)",
+    "get": "(a ? 0 : 1)",
     "getTo": "v ? 'ON' : 'OFF'"
   },
   {
-    "id": "device.input.2",
+    "id": "ports.39",
     "name": "input.2",
     "type": "button",
     "icon": "light",
@@ -22,36 +23,35 @@
       "disabled": 1
     },
     "args": [
-      "device.input"
+      "ports.39.value",
+      "ports.39"
     ],
-    "get": "(a & 2 ? 0 : 1)",
+    "get": "(a ? 0 : 1)",
     "getTo": "v ? 'ON' : 'OFF'"
   },
   {
-    "id": "device.output.1",
+    "id": "ports.2",
     "name": "output.1",
     "type": "button",
     "icon": "bulb",
     "args": [
-      "device.output",
-      "device"
+      "ports.2.value",
+      "ports.2"
     ],
-    "get": "(a & 1 ? 1 : 0)",
-    "getTo": "v ? 'ON' : 'OFF'",
-    "set": "({...b, output: v ? (b.output | 1) : (b.output & ~1), command: CMD.SET})"
+    "set": "({ ...b, value: v, command: 2})",
+    "getTo": "v ? 'ON' : 'OFF'"
   },
   {
-    "id": "device.output.2",
+    "id": "ports.15",
     "name": "output.2",
     "type": "button",
     "icon": "bulb",
     "args": [
-      "device.output",
-      "device"
+      "ports.15.value",
+      "ports.15"
     ],
-    "get": "(a & 2 ? 1 : 0)",
-    "getTo": "v ? 'ON' : 'OFF'",
-    "set": "({...b, output: v ? (b.output | 2) : (b.output & ~2), command: CMD.SET})"
+    "set": "({ ...b, value: v, command: 2})",
+    "getTo": "v ? 'ON' : 'OFF'"
   },
   {
     "id": "info.ethernet",

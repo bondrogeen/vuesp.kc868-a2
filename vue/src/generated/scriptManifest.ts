@@ -7,9 +7,6 @@ export const SCRIPT_EVENTS = [
   { id: 3, name: 'btn_l', params: 2, args: ['gpio', 'value'], description: 'button long press' },
   { id: 4, name: 'btn_r', params: 2, args: ['gpio', 'value'], description: 'button hold repeat' },
   { id: 6, name: 'time', params: 2, args: ['hours', 'minutes'], description: 'uptime clock' },
-  { id: 7, name: 'port_c', params: 3, args: ['gpio', 'value', 'count'], description: 'input click' },
-  { id: 8, name: 'port_l', params: 2, args: ['gpio', 'value'], description: 'input long press' },
-  { id: 9, name: 'port_r', params: 2, args: ['gpio', 'value'], description: 'input hold repeat' },
   { id: 10, name: 'udp', params: 3, args: ['peer', 'type', 'size'], description: 'UDP packet' },
   { id: 20, name: 'modbus_read', params: 3, args: ['address', 'count', 'fc'], description: 'bank read / master poll update' },
   { id: 21, name: 'modbus_write', params: 3, args: ['address', 'count', 'fc'], description: 'bank write / master write ack' },
@@ -22,9 +19,6 @@ export const SCRIPT_EVENT_ARG_NAMES: Readonly<Record<string, readonly string[]>>
   btn_l: ['gpio', 'value'],
   btn_r: ['gpio', 'value'],
   time: ['hours', 'minutes'],
-  port_c: ['gpio', 'value', 'count'],
-  port_l: ['gpio', 'value'],
-  port_r: ['gpio', 'value'],
   udp: ['peer', 'type', 'size'],
   modbus_read: ['address', 'count', 'fc'],
   modbus_write: ['address', 'count', 'fc'],
@@ -32,8 +26,6 @@ export const SCRIPT_EVENT_ARG_NAMES: Readonly<Record<string, readonly string[]>>
 };
 
 export const SCRIPT_FUNCTIONS = [
-  { id: 6, name: 'input', min: 1, max: 1, ret: 'uint', description: 'read opto input 1–2' },
-  { id: 7, name: 'output', min: 1, max: 2, ret: 'uint', description: 'read/write relay 1–2' },
   { id: 1, name: 'fade', min: 3, max: 3, ret: 'int', description: 'PWM fade' },
   { id: 2, name: 'udp', min: 2, max: 2, ret: 'int', description: 'send UDP data' },
   { id: 8, name: 'udpData', min: 1, max: 1, ret: 'any', description: 'read UDP payload' },

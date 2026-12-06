@@ -7,7 +7,7 @@ export const VUESP_CONFIG = {
     "name": "vuesp.kc868-a2",
     "board": "esp32",
     "buildProfile": "standard",
-    "firmwareVersion": "6.8.0",
+    "firmwareVersion": "6.8.1",
     "deviceName": "vuesp.kc868-a2"
   },
   "features": {
@@ -178,40 +178,6 @@ export const VUESP_CONFIG = {
         "requires": null
       },
       {
-        "id": 7,
-        "name": "port_c",
-        "args": [
-          "gpio",
-          "value",
-          "count"
-        ],
-        "params": 3,
-        "description": "input click",
-        "requires": null
-      },
-      {
-        "id": 8,
-        "name": "port_l",
-        "args": [
-          "gpio",
-          "value"
-        ],
-        "params": 2,
-        "description": "input long press",
-        "requires": null
-      },
-      {
-        "id": 9,
-        "name": "port_r",
-        "args": [
-          "gpio",
-          "value"
-        ],
-        "params": 2,
-        "description": "input hold repeat",
-        "requires": null
-      },
-      {
         "id": 10,
         "name": "udp",
         "args": [
@@ -260,24 +226,6 @@ export const VUESP_CONFIG = {
       }
     ],
     "functions": [
-      {
-        "id": 6,
-        "name": "input",
-        "minArgs": 1,
-        "maxArgs": 1,
-        "ret": "uint",
-        "description": "read opto input 1–2",
-        "requires": null
-      },
-      {
-        "id": 7,
-        "name": "output",
-        "minArgs": 1,
-        "maxArgs": 2,
-        "ret": "uint",
-        "description": "read/write relay 1–2",
-        "requires": null
-      },
       {
         "id": 1,
         "name": "fade",

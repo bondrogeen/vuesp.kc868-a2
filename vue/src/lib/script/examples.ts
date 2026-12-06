@@ -9,19 +9,20 @@ export const BYTECODE_EXAMPLES: readonly BytecodeExample[] = [
   {
     name: 'boot',
     source: `log('boot', $info.firmware);
-$p13 = 128;
+$p2 = 1;
 wait(500ms);
-$p13 = 0;
+$p2 = 0;
 log('boot done');
 `,
   },
   {
     name: 'blink',
-    source: `$u0 = 0;
+    source: `// Relay 1.
+$u0 = 0;
 while ($u0 < 5) {
-  $p13 = 255;
+  $p2 = 1;
   wait(500ms);
-  $p13 = 0;
+  $p2 = 0;
   wait(500ms);
   $u0 = $u0 + 1;
 }
@@ -29,7 +30,12 @@ while ($u0 < 5) {
   },
   {
     name: 'button',
-    source: `on('btn_c', (gpio, value, count) => {
+    source: `// A2: GPIO inputs 36/39, raw 0 = active.
+// Button gestures require "Button" mode in GPIO.
+on('btn', (gpio, value) => {
+  log('switch', gpio, value);
+});
+on('btn_c', (gpio, value, count) => {
   log('button', gpio, value, count);
 });
 `,
@@ -84,100 +90,43 @@ call('blink');
   },
   {
     name: 'button_toggle',
-    source: `// Кнопка на GPIO4 включает/выключает реле на GPIO12.
-$u0 = 0;
-$p12 = 0;
-
-on('btn_c', (gpio, value, count) => {
-  $u0 = $u0 == 0 ? 1 : 0;
-  $p12 = $u0;
-  log('relay', gpio, $u0);
+    source: `// Input GPIO36 toggles relay 1.
+on('btn_c', (gpio) => {
+  if (gpio == 36) {
+    $p2 = $p2 ? 0 : 1;
+    log('relay', gpio, $p2);
+  }
 });
 `,
   },
   {
     name: 'button_long',
-    source: `// Клик — мигание GPIO13, долгое нажатие — сброс.
+    source: `// Click toggles relay 1; long press turns both relays off.
 $u0 = 0;
-$p13 = 0;
 
 on('btn_c', (gpio, value, count) => {
   $u0 = $u0 + 1;
-  $p13 = ($u0 & 1) ? 255 : 0;
+  if (gpio == 36) {
+    $p2 = $p2 ? 0 : 1;
+  }
   log('click', gpio, count, $u0);
 });
 
 on('btn_l', (gpio, value) => {
-  $u0 = 0;
-  $p13 = 0;
+  $p2 = 0;
+  $p15 = 0;
   log('long', gpio, value);
 });
 `,
   },
   {
-    name: 'thermo_fan',
-    source: `// LM35 на A0 (GPIO17): 10 мВ/°C, 3.3 В, 10 бит.
-// Вентилятор/реле на GPIO13 с гистерезисом 27..30 °C.
-$u0 = 0;
-$f0 = 0.0;
-$p13 = 0;
-
-while (1) {
-  $u0 = $p17;
-  $f0 = $u0 * 330.0 / 1023.0;
-  if ($f0 > 30.0) { $p13 = 255; }
-  if ($f0 < 27.0) { $p13 = 0; }
-  log('temp', $f0, $u0, $p13);
-  wait(2s);
-}
-`,
-  },
-  {
-    name: 'adc_alarm',
-    source: `// Аналоговый датчик на A0 (GPIO17): реле на GPIO12 и лог.
-$u0 = 0;
-$p12 = 0;
-
-while (1) {
-  $u0 = $p17;
-  if ($u0 > 700) {
-    $p12 = 1;
-  } else if ($u0 < 500) {
-    $p12 = 0;
-  }
-  log('adc', $u0, $p12);
-  wait(500ms);
-}
-`,
-  },
-  {
-    name: 'pwm_dimmer',
-    source: `// Клик по кнопке — яркость GPIO13 шагами по 64, долгое — 50%.
-$u0 = 64;
-$p13 = $u0;
-
-on('btn_c', (gpio, value) => {
-  $u0 = $u0 + 64;
-  if ($u0 > 255) { $u0 = 0; }
-  $p13 = $u0;
-  log('brightness', gpio, $u0);
-});
-
-on('btn_l', (gpio, value) => {
-  $u0 = 128;
-  $p13 = $u0;
-  log('reset', gpio, $u0);
-});
-`,
-  },
-  {
     name: 'heartbeat',
-    source: `// Периодический «пульс»: мигание GPIO14 и лог каждую секунду.
+    source: `// Relay 1: pulse once per second.
 $u0 = 0;
 
 while (1) {
   $u0 = $u0 + 1;
-  $p14 = $p14 > 0 ? 0 : 255;
+  $p2 = $p2 ? 0 : 1;
   log('beat', $u0);
   wait(1s);
 }
