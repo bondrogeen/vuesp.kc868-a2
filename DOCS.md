@@ -1,6 +1,6 @@
 # KC868-A2 — 2 реле, 2 входа, Ethernet и Modbus
 
-**Коротко:** `vuesp.kc868-a2` — прошивка Vuesp **6.0.0** для платы **KinCony KC868-A2 V2.3** на ESP32-WROOM-32E. Два реле, два оптоизолированных входа, два терминала 1-Wire, Ethernet LAN8720A, RS485 Modbus RTU slave/master и локальный веб-интерфейс.
+**Коротко:** `vuesp.kc868-a2` — прошивка Vuesp **6.8.0** для платы **KinCony KC868-A2 V2.3** на ESP32-WROOM-32E. Два реле, два оптоизолированных входа, два терминала 1-Wire, Ethernet LAN8720A, RS485 Modbus RTU slave/master и локальный веб-интерфейс.
 
 ## Что это за устройство
 
